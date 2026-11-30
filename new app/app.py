@@ -66,3 +66,4 @@ class DentalApp(ctk.CTk):
 if __name__ == "__main__":
     app = DentalApp()
     app.mainloop()
+    
