@@ -111,23 +111,35 @@ def call_procedure(proc_name: str, params: Sequence[Any] = ()) -> list[dict[str,
 
         ##----------------------- PACIENTES -----------------------##
 
-def get_pacoemtes(filtro: str = "") -> list[dict[str, Any]]:
+def get_pacientes(filtro: str = "") -> list[dict[str, Any]]:
     # Consulta pacientes de dbo.Pacientes, si hay texto en filtro, busca por nombre, apellido o cedula
     """Consulta pacientes de dbo.Pacientes, si hay texto en filtro, busca por nombre, apellido o cedula."""
     if filtro.strip(): # verifica si el usuario escribio algo distinto a espacios en blanco
         like = f"%{filtro.strip()}%" # prepara el comodin %texto% para busqueda parcial con LIKE en SQL
         query = """
-            SELECT ID_paciente, Nombres, Apellidos, Cedula, Telefono, Correo,
-                    Fecha_de_nacimiento, Fecha_de_registro
-            FROM dbo.Pacientes
+                SELECT ID_paciente, 
+                Nombres, 
+                Apellidos, 
+                Cedula, 
+                Telefono, 
+                Correo,
+                Fecha_de_nacimiento, 
+                Fecha_de_registro
+                FROM dbo.Pacientes
             WHERE Nombres LIKE ? OR Apellidos LIKE ? OR Cedula LIKE ?
             ORDER BY Apellidos, Nombres;
         """ #consulta filtrada ordenando alphabeticamente por apellido y nombre
         return fetch_all(query, (like, like, like)) # pasa "like" tres veces porque hay tres signos ? en el WHERE
 
     query = """
-        SELECT ID_paciente, Nombres, Apellidos, Cedula, Telefono, Correo,
-                Fecha_de_nacimiento, Fecha_de_registro
+            SELECT ID_paciente, 
+            Nombres, 
+            Apellidos, 
+            Cedula, 
+            Telefono, 
+            Correo,
+            Fecha_de_nacimiento, 
+            Fecha_de_registro
         FROM dbo.Pacientes
         ORDER BY Apellidos, Nombres;
     """ #consulta sin filtro ordenando alphabeticamente por apellido y nombre
@@ -144,14 +156,90 @@ def crear_paciente(
 ) -> int:
     # Inserta un nuevo paciente en dbo.Pacientes y devuelve el ID generado, el trigger tgr_pacienteTelefonoCedula formatea cédula y teléfono en SQL Server
     """Inserta un paciente (el trigger formatea cédula y teléfono automáticamente)."""
+
+    # Normalizamos cadenas vacías a None para que SQL Server guarde NULL en campos opcionales como Correo.
+
+    nombres_limpio = nombres.strip()
+    apellidos_limpio = apellidos.strip()
+    cedula_limpio = cedula.strip() if cedula and cedula.strip() else None
+    telefono_limpio = telefono.strip() if telefono and telefono.strip() else None
+    correo_limpio = correo.strip() if correo and correo.strip() else None
+    fecha_limpia = fecha_nacimiento.strip() if fecha_nacimiento and fecha_nacimiento.strip() else None
+
     query = """
         INSERT INTO dbo.Pacientes 
             (Nombres, Apellidos, Cedula, Telefono, Correo, Fecha_de_nacimiento)
         VALUES (?, ?, ?, ?, ?, ?);
     """ # Sentencia INSERT con 6 columnas y 6 marcadores '?'
-    return execute_query(query, (nombres, apellidos, cedula, telefono, correo, fecha_nacimiento)) #ejecuta y devuelve filas afectadas (1 si se insertó correctamente, 0 si no)
+    return execute_query(
+        query,
+          (nombres_limpio, 
+          apellidos_limpio, 
+          cedula_limpio, 
+          telefono_limpio, 
+          correo_limpio, 
+          fecha_limpia,
+        ),
+    ) #ejecuta y devuelve filas afectadas (1 si se insertó correctamente, 0 si no)
 
 
+def actualizar_paciente(
+    id_paciente: int,
+    nombres: str,
+    apellidos: str,
+    cedula: str | None,
+    telefono: str | None,
+    correo: str | None,
+    fecha_nacimiento: str | None,
+) -> int:
+    """
+    Actualiza un paciente existente por ID_paciente y devuelve las filas afectadas.
+    Al ejecutar UPDATE, el trigger tgr_pacienteTelefonoCedula vuelve a formatear cédula y teléfono.
+    """
+    nombres_limpio = nombres.strip()
+    apellidos_limpio = apellidos.strip()
+    cedula_limpio = cedula.strip() if cedula and cedula.strip() else None
+    telefono_limpio = telefono.strip() if telefono and telefono.strip() else None
+    correo_limpio = correo.strip() if correo and correo.strip() else None
+    fecha_limpia = fecha_nacimiento.strip() if fecha_nacimiento and fecha_nacimiento.strip() else None
+
+    query = """
+        UPDATE dbo.Pacientes
+        SET
+            Nombres = ?,
+            Apellidos = ?,
+            Cedula = ?,
+            Telefono = ?,
+            Correo = ?,
+            Fecha_de_nacimiento = ?
+        WHERE ID_paciente = ?;
+    """
+    # El orden de la tupla debe coincidir exactamente con el orden de los '?' en SET y WHERE.
+    return execute_query(
+        query,
+        (
+            nombres_limpio,
+            apellidos_limpio,
+            cedula_limpio,
+            telefono_limpio,
+            correo_limpio,
+            fecha_limpia,
+            int(id_paciente),
+        ),
+    )
+
+
+def eliminar_paciente(id_paciente: int) -> int:
+    """
+    Elimina un paciente por ID_paciente y devuelve las filas afectadas.
+    Si el paciente tiene citas o facturas vinculadas, SQL Server lanzará un error de clave foránea
+    que execute_query convertirá en DatabaseError.
+    """
+    query = "DELETE FROM dbo.Pacientes WHERE ID_paciente = ?;"
+    return execute_query(query, (int(id_paciente),))
+
+
+    
 
 ##----------------------- PROFESIONALES -----------------------##
 
