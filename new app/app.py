@@ -5,7 +5,7 @@
 
 
 import customtkinter as ctk
-from db import obtener_servicios
+from db import get_servicios
 
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
@@ -52,12 +52,12 @@ class DentalApp(ctk.CTk):
         self.titulo_vista.configure(text="Catálogo de Servicios")
         self.salida.delete("1.0", "end")
         try:
-            filas = obtener_servicios()
+            filas = get_servicios()
             for fila in filas:
-                estado = "Disponible" if fila.Disponible else "No disponible"
+                estado = "Disponible" if fila["Disponible"] else "No disponible"
                 self.salida.insert(
                     "end",
-                    f"ID: {fila.ID_servicio} | {fila.Nombre} | RD${fila.Precio:.2f} | {estado}\n",
+                    f"ID: {fila['ID_servicio']} | {fila['Nombre']} | RD${fila['Precio']:.2f} | {estado}\n",
                 )
         except Exception as e:
             self.salida.insert("end", f"Error al consultar SQL Server:\n{e}\n")
