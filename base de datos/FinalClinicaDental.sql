@@ -9,6 +9,7 @@ Proyecto final: base de datos de una clinica dental.
 CREATE DATABASE FinalClinicaDental;
 GO
 
+USE FinalClinicaDental;
 GO
 
 
@@ -140,7 +141,8 @@ CREATE TABLE dbo.Servicios_realizados (
     CONSTRAINT FK_servicios_realizados_servicios FOREIGN KEY (ID_servicio) REFERENCES dbo.Servicios (ID_servicio),
     CONSTRAINT FK_servicios_realizados_profesionales FOREIGN KEY (ID_profesional) REFERENCES dbo.Profesionales (ID_profesional),
     CONSTRAINT CK_servicios_realizados_precio CHECK (Precio_cobrado >= 0),
-    CONSTRAINT CK_servicios_realizados_comision CHECK (Porcentaje_comision BETWEEN 0 AND 100)
+    CONSTRAINT CK_servicios_realizados_comision CHECK (Porcentaje_comision BETWEEN 0 AND 100),
+    CONSTRAINT CK_servicios_realizados_fecha CHECK (Fecha_realizacion <= DATEADD(MINUTE, 1, SYSDATETIME())) -- no puede ser futura
 );
 GO
 
@@ -464,6 +466,107 @@ BEGIN
         THROW;
     END CATCH
 END;
+GO
+
+/* ----------------------------------------------------------------------
+   TRIGGERS DE VALIDACION ADICIONALES
+   ---------------------------------------------------------------------- */
+
+-- No se asignan citas a profesionales inactivos --
+CREATE TRIGGER dbo.Tr_citas_profesional_activo
+ON dbo.Citas
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN dbo.Profesionales p ON p.ID_profesional = i.ID_profesional
+        LEFT JOIN deleted d ON d.ID_cita = i.ID_cita
+        WHERE p.Activo = 0
+          AND (d.ID_cita IS NULL OR d.ID_profesional <> i.ID_profesional)
+    )
+    BEGIN
+        RAISERROR(N'No se pueden asignar citas a un profesional inactivo.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
+GO
+
+-- El servicio debe estar disponible y el profesional activo al registrar un servicio realizado --
+CREATE TRIGGER dbo.Trg_validar_catalogo_y_profesional
+ON dbo.Servicios_realizados
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN dbo.Servicios s ON s.ID_servicio = i.ID_servicio
+        INNER JOIN dbo.Profesionales p ON p.ID_profesional = i.ID_profesional
+        WHERE s.Disponible = 0 OR p.Activo = 0
+    )
+    BEGIN
+        RAISERROR(N'El servicio debe estar disponible y el profesional debe estar activo.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
+GO
+
+-- Una factura solo incluye servicios realizados a su propio paciente --
+CREATE TRIGGER dbo.Trg_validar_paciente_factura
+ON dbo.Detalle_factura
+AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN dbo.Facturas f ON f.ID_Factura = i.ID_Factura
+        INNER JOIN dbo.Servicios_realizados sr ON sr.ID_Servicios_realizados = i.ID_Servicios_realizados
+        INNER JOIN dbo.Citas c ON c.ID_cita = sr.ID_cita
+        WHERE c.ID_paciente <> f.ID_paciente
+    )
+    BEGIN
+        RAISERROR(N'La factura solo puede incluir servicios realizados al mismo paciente.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
+GO
+
+/* ----------------------------------------------------------------------
+   VISTA DE PAGOS A PROFESIONALES
+   Regla de pago: Precio_facturado x Porcentaje_comision / 100.
+   Solo servicios activos incluidos en facturas con estado Pagada.
+   La usan la consulta 4 de consultas_obligatorias.sql y la pestana Pagos de la app.
+   ---------------------------------------------------------------------- */
+CREATE VIEW dbo.vw_pagos_profesionales
+AS
+SELECT sr.ID_profesional,
+       pr.Nombres + N' ' + pr.Apellidos AS Profesional,
+       sr.ID_Servicios_realizados,
+       sr.Fecha_realizacion,
+       s.Nombre AS Servicio,
+       f.ID_Factura,
+       df.Precio_aplicado AS Precio_facturado,
+       sr.Porcentaje_comision,
+       CAST(df.Precio_aplicado * sr.Porcentaje_comision / 100 AS DECIMAL(10,2)) AS Monto_a_pagar
+FROM dbo.Servicios_realizados sr
+INNER JOIN dbo.Servicios s ON s.ID_servicio = sr.ID_servicio
+INNER JOIN dbo.Profesionales pr ON pr.ID_profesional = sr.ID_profesional
+INNER JOIN dbo.Detalle_factura df ON df.ID_Servicios_realizados = sr.ID_Servicios_realizados AND df.Anulado = 0
+INNER JOIN dbo.Facturas f ON f.ID_Factura = df.ID_Factura
+WHERE sr.Activo = 1
+  AND f.Estado = 'Pagada';
 GO
 
 SET NOEXEC OFF;

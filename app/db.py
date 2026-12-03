@@ -401,37 +401,28 @@ def _dia_siguiente(fecha: datetime | date | str) -> str:
 
 
 def get_detalle_ganancias_profesional(id_profesional, fecha_inicio, fecha_fin) -> list[dict[str, Any]]:
-    """Detalle de cada servicio cobrado en facturas pagadas dentro del rango."""
+    """Detalle de cada servicio cobrado en facturas pagadas dentro del rango (vista vw_pagos_profesionales)."""
     query = """
-        SELECT sr.Fecha_realizacion, s.Nombre AS Servicio, f.ID_Factura,
-               df.Precio_aplicado AS Monto_Cobrado, sr.Porcentaje_comision,
-               CAST(df.Precio_aplicado * sr.Porcentaje_comision / 100 AS DECIMAL(10,2)) AS Ganancia_Servicio
-        FROM dbo.Servicios_realizados sr
-        INNER JOIN dbo.Servicios s ON sr.ID_servicio = s.ID_servicio
-        INNER JOIN dbo.Detalle_factura df ON sr.ID_Servicios_realizados = df.ID_Servicios_realizados
-        INNER JOIN dbo.Facturas f ON df.ID_Factura = f.ID_Factura
-        WHERE sr.ID_profesional = ?
-          AND sr.Activo = 1
-          AND f.Estado = 'Pagada'
-          AND sr.Fecha_realizacion >= ? AND sr.Fecha_realizacion < ?
-        ORDER BY sr.Fecha_realizacion;
+        SELECT Fecha_realizacion, Servicio, ID_Factura,
+               Precio_facturado AS Monto_Cobrado, Porcentaje_comision,
+               Monto_a_pagar AS Ganancia_Servicio
+        FROM dbo.vw_pagos_profesionales
+        WHERE ID_profesional = ?
+          AND Fecha_realizacion >= ? AND Fecha_realizacion < ?
+        ORDER BY Fecha_realizacion;
     """
     return fetch_all(query, (id_profesional, fecha_inicio, _dia_siguiente(fecha_fin)))
 
 
 def get_resumen_ganancias_profesional(id_profesional, fecha_inicio, fecha_fin) -> dict[str, Any] | None:
-    """Total facturado y total a pagar al profesional en el periodo."""
+    """Total facturado y total a pagar al profesional en el periodo (misma vista que la consulta SQL 4)."""
     query = """
-        SELECT COUNT(sr.ID_Servicios_realizados) AS Servicios_Cobrados,
-               SUM(df.Precio_aplicado) AS Total_Facturado_Pagado,
-               CAST(SUM(df.Precio_aplicado * (sr.Porcentaje_comision / 100.0)) AS DECIMAL(10,2)) AS Total_A_Pagar
-        FROM dbo.Servicios_realizados sr
-        INNER JOIN dbo.Detalle_factura df ON sr.ID_Servicios_realizados = df.ID_Servicios_realizados
-        INNER JOIN dbo.Facturas f ON df.ID_Factura = f.ID_Factura
-        WHERE sr.ID_profesional = ?
-          AND sr.Activo = 1
-          AND f.Estado = 'Pagada'
-          AND sr.Fecha_realizacion >= ? AND sr.Fecha_realizacion < ?
-        GROUP BY sr.ID_profesional;
+        SELECT COUNT(*) AS Servicios_Cobrados,
+               SUM(Precio_facturado) AS Total_Facturado_Pagado,
+               SUM(Monto_a_pagar) AS Total_A_Pagar
+        FROM dbo.vw_pagos_profesionales
+        WHERE ID_profesional = ?
+          AND Fecha_realizacion >= ? AND Fecha_realizacion < ?
+        HAVING COUNT(*) > 0;
     """
     return fetch_one(query, (id_profesional, fecha_inicio, _dia_siguiente(fecha_fin)))

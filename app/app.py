@@ -995,7 +995,7 @@ def main():
         "Citas": CitasView,
         "Facturación": FacturacionView,
         "Facturas": FacturasView,
-        "Ganancias": GananciasView,
+        "Pagos": GananciasView,
     }
     for nombre, clase_vista in vistas.items():
         instancias[nombre] = clase_vista(tabs.add(nombre))

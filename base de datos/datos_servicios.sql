@@ -12,9 +12,9 @@ INSERT INTO dbo.Servicios (Nombre, Precio)
 SELECT v.Nombre, v.Precio
 FROM (VALUES
     (N'Consulta y evaluación', 800.00),
-    (N'Limpieza dental', 1500.00),
-    (N'Empaste de resina', 2000.00),
-    (N'Extracción simple', 1800.00),
+    (N'Limpieza dental', 2000.00),
+    (N'Empaste de resina', 2500.00),
+    (N'Extracción simple', 3000.00),
     (N'Blanqueamiento dental', 6500.00)
 ) AS v (Nombre, Precio)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Servicios s WHERE s.Nombre = v.Nombre);
