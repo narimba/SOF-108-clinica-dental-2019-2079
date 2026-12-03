@@ -5,16 +5,19 @@ Estudiante: Ricardo Antonio Almonte D'Oleo - Matricula 2019-2079
 =====================================================================
 CONTENIDO
 =====================================================================
-sql/01_crear_base_de_datos.sql   Crea la base FinalClinicaDental completa: tablas,
+sql/FinalClinicaDental.sql ----  Crea la base FinalClinicaDental completa: tablas,
                                  restricciones, funciones, triggers, vista y procedimientos
-sql/02_datos_de_prueba.sql       Datos ficticios (5 pacientes, 5 profesionales, 5 servicios,
-                                 6 citas, 4 servicios realizados y 3 facturas)
-sql/03_consultas.sql             Las 4 consultas solicitadas y 3 pruebas de validacion
-app/app.py                       Interfaz grafica (pestanas: Pacientes, Profesionales,
+sql/datos_pacientes.sql -------  Datos ficticios (5 pacientes)
+
+sql/datos_profesionales.sql ---  Datos ficticios (5 profesionales)
+
+sql/datos_servicios.sql -------  Datos ficticios: 5 servicios con sus precios. 
+
+app/app.py --------------------  Interfaz grafica (pestanas: Pacientes, Profesionales,
                                  Servicios, Citas, Facturacion, Facturas y Pagos)
-app/db.py                        Acceso a la base de datos (consultas y guardado)
-app/config.py                    Conexion a SQL Server (sin contrasenas reales)
-app/selectores.py                Calendario y reloj para elegir fecha y hora
+app/db.py  --------------------  Acceso a la base de datos (consultas y guardado)
+app/config.py -----------------  Conexion a SQL Server (sin contrasenas reales)
+app/selectores.py -------------  Calendario y reloj para elegir fecha y hora
 
 =====================================================================
 REQUISITOS
@@ -29,9 +32,10 @@ PASOS PARA EJECUTAR
 =====================================================================
 1. Abrir SSMS y conectarse al servidor. Anotar el "Nombre del servidor".
 2. Abrir y ejecutar COMPLETO (F5), en este orden:
-      sql/01_crear_base_de_datos.sql
-      sql/02_datos_de_prueba.sql
-      sql/03_consultas.sql   (opcional: muestra las consultas y las pruebas)
+      sql/FinalClinicaDental.sql
+      sql/datos_pacientes.sql
+      sql/datos_profesionales.sql
+      sql/datos_servicios.sql 
 3. Abrir app/config.py y escribir el nombre del servidor en SERVIDOR.
    Ejemplos: r"localhost"   r"localhost\SQLEXPRESS"   r"NOMBRE-PC\SQLEXPRESS"
    USUARIO y CLAVE se dejan vacios: se usa la autenticacion de Windows.
