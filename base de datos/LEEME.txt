@@ -1,0 +1,63 @@
+TRABAJO FINAL - SOF-108 BASE DE DATOS
+Sistema de gestion para una clinica dental
+Estudiante: Ricardo Antonio Almonte D'Oleo - Matricula 2019-2079
+
+=====================================================================
+CONTENIDO
+=====================================================================
+sql/01_crear_base_de_datos.sql   Crea la base FinalClinicaDental completa: tablas,
+                                 restricciones, funciones, triggers, vista y procedimientos
+sql/02_datos_de_prueba.sql       Datos ficticios (5 pacientes, 5 profesionales, 5 servicios,
+                                 6 citas, 4 servicios realizados y 3 facturas)
+sql/03_consultas.sql             Las 4 consultas solicitadas y 3 pruebas de validacion
+app/app.py                       Interfaz grafica (pestanas: Pacientes, Profesionales,
+                                 Servicios, Citas, Facturacion, Facturas y Pagos)
+app/db.py                        Acceso a la base de datos (consultas y guardado)
+app/config.py                    Conexion a SQL Server (sin contrasenas reales)
+app/selectores.py                Calendario y reloj para elegir fecha y hora
+
+=====================================================================
+REQUISITOS
+=====================================================================
+- Windows con SQL Server (puede ser Express) y SQL Server Management Studio (SSMS)
+- Python 3.10 o superior
+- ODBC Driver 17 o 18 for SQL Server
+- Librerias de Python:   pip install customtkinter pyodbc
+
+=====================================================================
+PASOS PARA EJECUTAR
+=====================================================================
+1. Abrir SSMS y conectarse al servidor. Anotar el "Nombre del servidor".
+2. Abrir y ejecutar COMPLETO (F5), en este orden:
+      sql/01_crear_base_de_datos.sql
+      sql/02_datos_de_prueba.sql
+      sql/03_consultas.sql   (opcional: muestra las consultas y las pruebas)
+3. Abrir app/config.py y escribir el nombre del servidor en SERVIDOR.
+   Ejemplos: r"localhost"   r"localhost\SQLEXPRESS"   r"NOMBRE-PC\SQLEXPRESS"
+   USUARIO y CLAVE se dejan vacios: se usa la autenticacion de Windows.
+4. En una terminal, dentro de la carpeta app:
+      python app.py
+
+Para empezar de cero, ejecutar en SSMS (BORRA TODOS LOS DATOS):
+      USE master;
+      ALTER DATABASE FinalClinicaDental SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+      DROP DATABASE FinalClinicaDental;
+y volver a correr los scripts 01 y 02.
+
+=====================================================================
+GUION DE LA DEMOSTRACION
+=====================================================================
+1. Pestana Servicios: mostrar catalogo con precio y disponibilidad.
+2. Pestana Citas: crear una cita (paciente, profesional, fecha en el calendario,
+   hora en el reloj) y guardar.
+3. Repetir la misma cita (mismo profesional, fecha y hora): la base la rechaza.
+4. Marcar la cita como Atendida.
+5. Pestana Facturacion: elegir la cita y registrar DOS servicios realizados.
+6. Pulsar Generar Factura. En la pestana Facturas, Ver muestra el detalle y el total.
+7. Pestana Pagos: elegir el profesional y un rango de fechas con la cita para ver
+   el monto a pagar (precio facturado x porcentaje de comision / 100; solo
+   facturas Pagada).
+8. En SSMS comprobar que quedo guardado:
+      SELECT * FROM dbo.Citas;
+      SELECT * FROM dbo.Servicios_realizados;
+      SELECT * FROM dbo.Facturas;

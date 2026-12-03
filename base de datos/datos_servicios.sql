@@ -1,7 +1,5 @@
 ﻿/*
    Datos de DEMOSTRACION: catalogo de servicios (todos ficticios).
-   Ejecutar despues de FinalClinicaDental.sql. Se puede ejecutar varias veces sin duplicar.
-   Los precios (RD$) son de ejemplo.
 */
 USE FinalClinicaDental;
 GO

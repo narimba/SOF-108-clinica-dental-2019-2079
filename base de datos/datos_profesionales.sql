@@ -1,12 +1,7 @@
 ﻿/*
    Datos de DEMOSTRACION: profesionales (todos ficticios).
-   Ejecutar despues de FinalClinicaDental.sql. Se puede ejecutar varias veces sin duplicar.
 */
 USE FinalClinicaDental;
-GO
-
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
 GO
 
 INSERT INTO dbo.Profesionales

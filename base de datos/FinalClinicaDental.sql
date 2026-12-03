@@ -4,34 +4,63 @@ Matricula: 2019-2079
 SOF-108 Base de datos
 
 Proyecto final: base de datos de una clinica dental.
-Ejecutar completo (F5) en SQL Server Management Studio. Requiere SQL Server 2016 o posterior.
 */
 
-USE master;
+CREATE DATABASE FinalClinicaDental;
 GO
 
-IF DB_ID('FinalClinicaDental') IS NULL
-    CREATE DATABASE FinalClinicaDental;
 GO
 
-USE FinalClinicaDental;
+
+/* ---------------------------------------------------------------------
+   TABLAS
+   ----------------------------------------------------------------------*/
+
+-- Pacientes --
+CREATE TABLE dbo.Pacientes (
+    ID_paciente INT IDENTITY(1,1) PRIMARY KEY, -- esta es la clave primaria
+    Nombres NVARCHAR(60) NOT NULL,
+    Apellidos NVARCHAR(60) NOT NULL,
+    Cedula VARCHAR(13) NULL,
+    Telefono VARCHAR(12) NULL,
+    Correo NVARCHAR(80) NULL,
+    Fecha_de_nacimiento DATE NULL,
+    Fecha_de_registro DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
+
+    CONSTRAINT CK_Pacientes_nacimiento CHECK (Fecha_de_nacimiento <= CAST(GETDATE() AS DATE))
+);
 GO
 
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;   -- necesario para los indices filtrados
+-- Cedula y correo son opcionales, pero no se pueden repetir --
+CREATE UNIQUE INDEX UX_Pacientes_Cedula ON dbo.Pacientes (Cedula) WHERE Cedula IS NOT NULL;
+CREATE UNIQUE INDEX UX_Pacientes_Correo ON dbo.Pacientes (Correo) WHERE Correo IS NOT NULL;
 GO
 
--- Si las tablas ya existen se detiene el script para no mezclar ni borrar datos --
-IF OBJECT_ID('dbo.Pacientes') IS NOT NULL
-BEGIN
-    RAISERROR(N'FinalClinicaDental ya tiene tablas. No se hizo ningún cambio.', 16, 1);
-    SET NOEXEC ON;
-END
+-- Profesionales --
+CREATE TABLE dbo.Profesionales (
+    ID_profesional INT IDENTITY(1,1) PRIMARY KEY, -- esta es la clave primaria
+    Nombres NVARCHAR(60) NOT NULL,
+    Apellidos NVARCHAR(60) NOT NULL,
+    Cedula VARCHAR(13) NULL,
+    Telefono VARCHAR(12) NULL,
+    Correo NVARCHAR(80) NULL,
+    Fecha_de_nacimiento DATE NULL,
+    Fecha_de_registro DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
+    Porcentaje_de_comision DECIMAL(5,2) NOT NULL DEFAULT 30,
+    Activo BIT NOT NULL DEFAULT 1,  -- 1 para marcar como activo y 0 para marcar como no activo
+
+    CONSTRAINT CK_Profesionales_comision CHECK (Porcentaje_de_comision BETWEEN 0 AND 100),
+    CONSTRAINT CK_Profesionales_nacimiento CHECK (Fecha_de_nacimiento <= CAST(GETDATE() AS DATE))
+);
 GO
 
-/* =====================================================================
+CREATE UNIQUE INDEX UX_Profesionales_Cedula ON dbo.Profesionales (Cedula) WHERE Cedula IS NOT NULL;
+CREATE UNIQUE INDEX UX_Profesionales_Correo ON dbo.Profesionales (Correo) WHERE Correo IS NOT NULL;
+GO
+
+/* --------------------------------------------------------
    FUNCIONES
-   ===================================================================== */
+   -------------------------------------------------------- */
 
 -- Cambia la cedula de 00112345673 a 001-1234567-3 --
 CREATE FUNCTION dbo.CambiarCedula (@Cedula VARCHAR(13))
@@ -55,55 +84,9 @@ BEGIN
 END;
 GO
 
-/* =====================================================================
-   TABLAS
-   ===================================================================== */
-
--- Pacientes --
-CREATE TABLE dbo.Pacientes (
-    ID_paciente INT IDENTITY(1,1) PRIMARY KEY,
-    Nombres NVARCHAR(60) NOT NULL,
-    Apellidos NVARCHAR(60) NOT NULL,
-    Cedula VARCHAR(13) NULL,
-    Telefono VARCHAR(12) NULL,
-    Correo NVARCHAR(80) NULL,
-    Fecha_de_nacimiento DATE NULL,
-    Fecha_de_registro DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
-
-    CONSTRAINT CK_Pacientes_nacimiento CHECK (Fecha_de_nacimiento <= CAST(GETDATE() AS DATE))
-);
-GO
-
--- Cedula y correo son opcionales, pero no se pueden repetir --
-CREATE UNIQUE INDEX UX_Pacientes_Cedula ON dbo.Pacientes (Cedula) WHERE Cedula IS NOT NULL;
-CREATE UNIQUE INDEX UX_Pacientes_Correo ON dbo.Pacientes (Correo) WHERE Correo IS NOT NULL;
-GO
-
--- Profesionales --
-CREATE TABLE dbo.Profesionales (
-    ID_profesional INT IDENTITY(1,1) PRIMARY KEY,
-    Nombres NVARCHAR(60) NOT NULL,
-    Apellidos NVARCHAR(60) NOT NULL,
-    Cedula VARCHAR(13) NULL,
-    Telefono VARCHAR(12) NULL,
-    Correo NVARCHAR(80) NULL,
-    Fecha_de_nacimiento DATE NULL,
-    Fecha_de_registro DATETIME2(0) NOT NULL DEFAULT SYSDATETIME(),
-    Porcentaje_de_comision DECIMAL(5,2) NOT NULL DEFAULT 30,
-    Activo BIT NOT NULL DEFAULT 1,
-
-    CONSTRAINT CK_Profesionales_comision CHECK (Porcentaje_de_comision BETWEEN 0 AND 100),
-    CONSTRAINT CK_Profesionales_nacimiento CHECK (Fecha_de_nacimiento <= CAST(GETDATE() AS DATE))
-);
-GO
-
-CREATE UNIQUE INDEX UX_Profesionales_Cedula ON dbo.Profesionales (Cedula) WHERE Cedula IS NOT NULL;
-CREATE UNIQUE INDEX UX_Profesionales_Correo ON dbo.Profesionales (Correo) WHERE Correo IS NOT NULL;
-GO
-
 -- Servicios que se brindan en la clinica --
 CREATE TABLE dbo.Servicios (
-    ID_servicio INT IDENTITY(1,1) PRIMARY KEY,
+    ID_servicio INT IDENTITY(1,1) PRIMARY KEY, -- esta es la clave primaria
     Nombre NVARCHAR(80) NOT NULL,
     Precio DECIMAL(10,2) NOT NULL,
     Disponible BIT NOT NULL DEFAULT 1,
@@ -115,7 +98,7 @@ GO
 
 -- Citas --
 CREATE TABLE dbo.Citas (
-    ID_cita INT IDENTITY(1,1) PRIMARY KEY,
+    ID_cita INT IDENTITY(1,1) PRIMARY KEY, -- esta es la clave primaria
     ID_paciente INT NOT NULL,
     ID_profesional INT NOT NULL,
     Fecha_y_hora DATETIME2(0) NOT NULL,
@@ -140,7 +123,7 @@ GO
 
 -- Servicios realizados por los profesionales --
 CREATE TABLE dbo.Servicios_realizados (
-    ID_Servicios_realizados INT IDENTITY(1,1) PRIMARY KEY,
+    ID_Servicios_realizados INT IDENTITY(1,1) PRIMARY KEY,  -- esta es la clave primaria
     ID_cita INT NOT NULL,
     ID_servicio INT NOT NULL,
     ID_profesional INT NOT NULL,
@@ -197,9 +180,9 @@ ON dbo.Detalle_factura (ID_Servicios_realizados)
 WHERE Anulado = 0;
 GO
 
-/* =====================================================================
+/* --------------------------------------------------------------------
    TRIGGERS
-   ===================================================================== */
+   ------------------------------------------------------------------ */
 
 CREATE TRIGGER dbo.tgr_pacienteTelefonoCedula
 ON dbo.Pacientes
@@ -302,9 +285,9 @@ BEGIN
 END;
 GO
 
-/* =====================================================================
+/* ----------------------------------------------------------------------
    PROCEDIMIENTOS ALMACENADOS
-   ===================================================================== */
+   ---------------------------------------------------------------------- */
 
 -- Genera la factura de los servicios pendientes de una cita --
 CREATE PROCEDURE dbo.sp_generar_factura
@@ -372,7 +355,7 @@ BEGIN
 END;
 GO
 
--- Cobra (Pendiente -> Pagada) o anula una factura --
+-- Cobra (Pendiente a Pagada) o anula una factura --
 CREATE PROCEDURE dbo.sp_cambiar_estado_factura
     @ID_Factura INT,
     @Estado VARCHAR(15)

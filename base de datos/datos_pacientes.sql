@@ -1,12 +1,8 @@
 ﻿/*
-   Datos de DEMOSTRACION: pacientes (todos ficticios).
-   Ejecutar despues de FinalClinicaDental.sql. Se puede ejecutar varias veces sin duplicar.
+   Datos de DEMOSTRACION: pacientes (todos ficticios)
 */
 USE FinalClinicaDental;
-GO
 
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
 GO
 
 INSERT INTO dbo.Pacientes
