@@ -1,7 +1,5 @@
 ﻿/*
    Datos de DEMOSTRACION: citas, servicios realizados y facturas (todos ficticios).
-   Ejecutar DESPUES de datos_pacientes.sql, datos_profesionales.sql y datos_servicios.sql.
-   Solo carga datos si la tabla Citas esta vacia.
 */
 USE FinalClinicaDental;
 GO

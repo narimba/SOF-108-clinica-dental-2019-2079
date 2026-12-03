@@ -547,7 +547,7 @@ GO
    VISTA DE PAGOS A PROFESIONALES
    Regla de pago: Precio_facturado x Porcentaje_comision / 100.
    Solo servicios activos incluidos en facturas con estado Pagada.
-   La usan la consulta 4 de consultas_obligatorias.sql y la pestana Pagos de la app.
+   La usan la consulta 4 de consultas_obligatorias.sql y la pestaña Pagos de la app.
    ---------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_pagos_profesionales
 AS

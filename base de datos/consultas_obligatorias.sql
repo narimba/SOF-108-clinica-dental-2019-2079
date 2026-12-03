@@ -71,11 +71,3 @@ FROM dbo.vw_pagos_profesionales
 WHERE Fecha_realizacion >= @Desde AND Fecha_realizacion < DATEADD(DAY, 1, @Hasta)
 ORDER BY Profesional, Fecha_realizacion;
 GO
-
--- PRUEBAS DE VALIDACION (cada una debe ser rechazada; ejecutar una por una) --
--- A) Segunda cita del mismo profesional en la misma fecha y hora (error de Citas_horario_profesional):
--- INSERT INTO dbo.Citas (ID_paciente, ID_profesional, Fecha_y_hora) SELECT TOP 1 ID_paciente, ID_profesional, Fecha_y_hora FROM dbo.Citas WHERE Estado = 'Programada';
--- B) Facturar otra vez un servicio ya facturado (error de UX_Detalle_servicio_vigente):
--- INSERT INTO dbo.Detalle_factura (ID_Factura, ID_Servicios_realizados, Precio_aplicado) SELECT TOP 1 ID_Factura, ID_Servicios_realizados, Precio_aplicado FROM dbo.Detalle_factura;
--- C) Registrar un servicio en una cita que no esta atendida:
--- INSERT INTO dbo.Servicios_realizados (ID_cita, ID_servicio, ID_profesional, Precio_cobrado, Porcentaje_comision) SELECT TOP 1 c.ID_cita, 1, c.ID_profesional, 800, 30 FROM dbo.Citas c WHERE c.Estado = 'Programada';

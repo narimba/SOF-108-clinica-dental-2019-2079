@@ -48,11 +48,6 @@ PASOS PARA EJECUTAR
 4. En una terminal, dentro de la carpeta "app":
       python app.py
 
-Para empezar de cero, ejecutar en SSMS (BORRA TODOS LOS DATOS):
-      USE master;
-      ALTER DATABASE FinalClinicaDental SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-      DROP DATABASE FinalClinicaDental;
-y volver a correr los scripts del paso 2 en el mismo orden.
 
 =====================================================================
 GUION DE LA DEMOSTRACION
